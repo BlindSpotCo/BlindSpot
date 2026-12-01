@@ -1,0 +1,62 @@
+/* app/areas/areas.css -- styles for /areas, /areas/[city], /areas/[city]/[area].
+   Uses the site's own tokens from globals.css. */
+
+.ar { max-width: 56rem; margin: 0 auto; padding: 40px 20px 96px; color: var(--text); font-family: 'Geist', sans-serif; }
+.ar a { color: var(--brand); text-decoration: none; }
+.ar a:hover { text-decoration: underline; }
+
+.ar-crumbs { font-family: 'Geist Mono', monospace; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-mute); margin: 0 0 18px; }
+.ar-crumbs a { color: var(--text-mute); }
+.ar-crumbs span { margin: 0 6px; }
+
+.ar-eyebrow { font-family: 'Geist Mono', monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--brand); margin: 0 0 8px; }
+.ar h1 { margin: 0 0 10px; font-size: clamp(30px, 6vw, 44px); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.ar h2 { margin: 40px 0 14px; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.ar-lead { font-size: 17px; line-height: 1.6; color: var(--text-dim); margin: 0 0 8px; max-width: 42rem; }
+.ar-aka { font-size: 14px; color: var(--text-mute); margin: 4px 0 0; }
+
+.ar-hero { display: grid; grid-template-columns: 200px 1fr; gap: 20px; margin: 28px 0 0; }
+.ar-box { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+.ar-big { font-family: 'Anton', sans-serif; font-size: 64px; line-height: 1; }
+.ar-big small { font-size: 22px; color: var(--text-mute); margin-left: 4px; }
+.ar-label { font-family: 'Geist Mono', monospace; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-mute); margin: 0 0 8px; }
+.ar-note { font-size: 13px; color: var(--text-mute); margin: 10px 0 0; line-height: 1.5; }
+
+.ar-factors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; }
+.ar-f-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; margin-bottom: 5px; }
+.ar-f-top b { font-family: 'Geist Mono', monospace; font-weight: 600; }
+.ar-f-rank { font-size: 12px; color: var(--text-mute); margin-top: 4px; }
+.ar-bar { background: var(--line-soft); height: 5px; border-radius: 3px; overflow: hidden; }
+.ar-bar > div { height: 100%; }
+
+.ar-summary { font-size: 15.5px; line-height: 1.7; margin: 0 0 10px; }
+
+.ar-cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 0; }
+.ar-btn { display: inline-block; padding: 12px 20px; border-radius: var(--radius); font-weight: 600; font-size: 15px; border: 1px solid var(--brand); }
+.ar .ar-btn-main { background: var(--brand); color: #fff; }
+.ar .ar-btn-alt { background: transparent; color: var(--brand); }
+.ar .ar-btn:hover { text-decoration: none; opacity: .88; }
+
+.ar-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 20px; }
+.ar-list li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.ar-list li span { font-family: 'Geist Mono', monospace; color: var(--text-mute); font-size: 13px; white-space: nowrap; }
+
+.ar-group { margin: 0 0 26px; }
+.ar-group h3 { font-size: 13px; font-family: 'Geist Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--text-mute); margin: 0 0 6px; font-weight: 600; }
+
+.ar-tops { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.ar-tops ol { margin: 0; padding-left: 20px; font-size: 14.5px; line-height: 1.9; }
+.ar-tops ol span { font-family: 'Geist Mono', monospace; color: var(--text-mute); font-size: 13px; margin-left: 6px; }
+
+.ar-cities { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.ar-cities a { display: block; }
+.ar-cities .ar-box:hover { border-color: var(--brand); }
+.ar-cities strong { display: block; font-size: 18px; color: var(--text); }
+.ar-cities span { font-size: 13px; color: var(--text-mute); }
+
+.ar-src { font-size: 13px; color: var(--text-mute); line-height: 1.6; margin: 40px 0 0; padding-top: 18px; border-top: 1px solid var(--line); }
+
+@media (max-width: 700px) {
+  .ar-hero { grid-template-columns: 1fr; }
+  .ar-factors { grid-template-columns: 1fr; }
+}

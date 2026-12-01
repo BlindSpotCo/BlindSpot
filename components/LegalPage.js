@@ -22,6 +22,7 @@ export const EFFECTIVE = '30 October 2026';
 // Every page in this family, in footer order.
 export const LEGAL_LINKS = [
   { href: '/about', label: 'About us' },
+  { href: '/areas', label: 'Area scores' },
   { href: '/contact', label: 'Contact us' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/terms', label: 'Terms of use' },
