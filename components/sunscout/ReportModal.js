@@ -10,6 +10,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import SaveReportButton from '@/components/reports/SaveReportButton';
+import { trackReport } from '@/lib/track';
 import { loadTrends } from '@/lib/trends/useTrends';
 import { SHOTS } from '@/lib/sunscout/useMapCapture';
 import { answersToRequest, GOAL_OPTIONS, HORIZON_OPTIONS, PRIORITY_OPTIONS, MAX_PRIORITIES } from '@/lib/reportQuestions';
@@ -500,6 +501,11 @@ export default function ReportModal({
       madeUrlsRef.current.push(galleryUrl);
       if (url !== galleryUrl) madeUrlsRef.current.push(url);
       setReportUrl(url);
+      // Usage count (lib/track.js): a finished full / sun & shadow report.
+      trackReport('full_report', {
+        reportType: galleryOnly ? 'sun-shadow' : (areaRecord ? 'combined' : 'unit'),
+        lat, lon, floor, facing,
+      });
       setSavableData({
         // A gallery-only run must save the document it actually produced.
         // Storing the combined report here meant reopening a saved sun &

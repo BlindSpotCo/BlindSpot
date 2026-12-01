@@ -19,6 +19,7 @@
 // Everything else - every score, every stat, every explanatory sentence - 
 // is here.
 
+import { trackReport } from '@/lib/track';
 import { useState, useMemo, useEffect } from 'react';
 import { flushSync } from 'react-dom';
 import AVDetailedReadout, { BPF, source, scoreColor, verdictFor, explain, AQI_PLAIN, formatDateLong, inr, Info } from '@/components/property-score/AVDetailedReadout';
@@ -162,6 +163,10 @@ export default function NeighbourhoodReport({ record: rawRecord, nearby }) {
   // reading is available.
   const record = useLiveAqi(rawRecord);
   const [closeHint, setCloseHint] = useState(false);
+  // Usage count (lib/track.js): someone opened this neighbourhood report.
+  useEffect(() => {
+    trackReport('neighbourhood_report', { reportType: 'neighbourhood', pinCode: rawRecord?.pin_code });
+  }, [rawRecord?.pin_code]);
   // Date and address for the printed footer. Set when printing starts,
   // not on render: both differ between server and browser, so rendering
   // them during SSR would mismatch on hydration, and the date should be

@@ -220,3 +220,41 @@ To read what came in while the table didn't exist yet:
 select created_at, field_name, note, page_url from field_reports
 where pin_code = 'site' order by created_at desc;
 ```
+
+## 8. Create the `report_events` table (usage counting)
+
+Written by `/api/track` (`lib/track.js`): one row per report someone actually
+saw. This is how we count weekly report-makers and repeat users. Run once in
+the Supabase SQL editor:
+
+```sql
+create table if not exists public.report_events (
+  id          bigint generated always as identity primary key,
+  created_at  timestamptz not null default now(),
+  event       text not null,        -- score_viewed | full_report | neighbourhood_report
+  visitor_id  text,                 -- random id per browser (localStorage bs_vid)
+  user_id     uuid references auth.users(id) on delete set null,
+  internal    boolean not null default false,  -- our own testing (?bs_internal=1)
+  report_type text,                 -- combined | unit | sun-shadow | neighbourhood
+  pin_code    text,
+  lat         double precision,
+  lon         double precision,
+  floor       text,
+  facing      text,
+  page        text
+);
+
+create index if not exists report_events_created_at_idx on public.report_events (created_at);
+create index if not exists report_events_visitor_idx on public.report_events (visitor_id);
+
+alter table public.report_events enable row level security;
+
+-- Anyone (signed in or not) can add a row. Nobody can read rows through the
+-- API -- read them in the Supabase dashboard / SQL editor only.
+create policy "anyone can log a report event"
+  on public.report_events for insert
+  to anon, authenticated
+  with check (true);
+```
+
+Useful queries are in `docs/usage-queries.sql`.

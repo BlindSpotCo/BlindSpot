@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Map3DShadow from '@/components/sunscout/Map3DShadow';
 import ReportModal from '@/components/sunscout/ReportModal';
+import { trackReport } from '@/lib/track';
 import useMapCapture, { SHOTS } from '@/lib/sunscout/useMapCapture';
 import { FACTOR_LABELS, FACING_OPTS } from '@/lib/property-score/ui';
 import { getActionItems } from '@/lib/property-score/actionItems';
@@ -802,6 +803,13 @@ export default function ReportScreen({ view = 'verdict' }) {
       score: scores.area ? scores.combined : unitScore,
       area: scores.area?.score ?? null, areaName: scores.area?.name ?? null,
       unit: unitScore,
+    });
+    // Usage count (lib/track.js): one row per flat someone actually saw a
+    // score for. Re-scores of the same spot in this tab aren't logged again.
+    trackReport('score_viewed', {
+      reportType: scores.area ? 'combined' : 'unit',
+      pinCode: pinCode || null, lat, lon,
+      floor: floorSet ? floor : null, facing: facingSet ? facing : null,
     });
   }, [hasPlace, scores, lat, lon, pinCode, address, floor, facing, floorSet, facingSet, pinTouched]);
 
