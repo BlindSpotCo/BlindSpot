@@ -462,7 +462,7 @@
    children of .bsr-map any more, even past 900px where .bsr-dockzone
    itself renders no box -- see .bsr-dockzone's own rules below), so
    this selector only needs to name the wrapper. */
-.bsr-map > *:not(.bsr-mapbar):not(.bsr-dockzone):not(.bsr-playfloat){width:100%;height:100%}
+.bsr-map > *:not(.bsr-mapbar):not(.bsr-dockzone):not(.bsr-playfloat):not(.bsr-map-flat3d){width:100%;height:100%}
 .bsr-map-wait{
   display:flex;align-items:center;justify-content:center;text-align:center;
   height:100%;padding:0 24px;color:var(--text-mute,#5A5140);font-size:16px;
@@ -2889,26 +2889,96 @@ button.bsr-cta.is-needs-unit:hover:not(:disabled){background:rgba(61,65,22,.07);
   .bsr-step-fields .bsr-set-field span{font-size:10.5px}
 }
 .bsr-dock.is-shake-2 .bsr-step-fields{ animation:none }
-/* "Have a floor plan?" on the map card, just above See the analysis:
-   the optional next step for this flat, opening app/flat-sun in a new
-   tab. One compact row, quieter than the main button. */
-.bsr-mapcta-plan{
-  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;
-  border:1px dashed color-mix(in srgb, var(--ss,#AF5F30) 55%, transparent);
-  background:#FFF7E8;color:var(--text,#1C1812);text-decoration:none;
-  transition:border-color .15s ease, background .15s ease;
+/* "See the sun inside your flat" popup: shown once, centred, when See
+   the analysis is pressed with everything set. Drawn room on top, two
+   ways in (upload a plan / pick 1-2-3 BHK), and the way on to the
+   analysis at the bottom. */
+.bsr-planpop{
+  position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:rgba(28,24,18,.48);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  animation:bsrPlanFade .2s ease both;
 }
-.bsr-mapcta-plan:hover{border-style:solid;border-color:var(--ss,#AF5F30);background:#FFF1D8}
-.bsr-mapcta-plan-ico{width:26px;height:26px;flex:none;border-radius:50%;background:#F7E2B8;color:#8A4A22;display:inline-flex;align-items:center;justify-content:center}
-.bsr-mapcta-plan-text{display:flex;flex-direction:column;min-width:0;line-height:1.25}
-.bsr-mapcta-plan-text strong{font-size:13px;font-weight:700}
-.bsr-mapcta-plan-text span{font-size:11.5px;color:var(--text-mute,#5A5140)}
-.bsr-mapcta-plan-go{margin-left:auto;font-weight:700;color:var(--ss,#AF5F30)}
+.bsr-planpop-card{
+  position:relative;width:min(500px,100%);max-height:calc(100vh - 40px);overflow:auto;
+  border-radius:22px;background:#FFFDF8;color:var(--text,#1C1812);
+  box-shadow:0 30px 80px rgba(28,24,18,.35), 0 0 0 1px rgba(175,95,48,.14);
+  animation:bsrPlanPop .28s cubic-bezier(.34,1.56,.64,1) both;
+}
+.bsr-planpop-x{
+  position:absolute;top:12px;right:12px;z-index:2;width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;
+  background:rgba(255,253,248,.85);font-size:22px;line-height:1;color:var(--text-mute,#5A5140);
+  box-shadow:0 2px 8px rgba(28,24,18,.12);
+}
+.bsr-planpop-x:hover{background:#FFFDF8;color:var(--text,#1C1812)}
+.bsr-planpop-art{position:relative;height:172px;overflow:hidden;border-bottom:1px solid rgba(175,95,48,.12)}
+.bsr-planpop-art svg{display:block;width:100%;height:100%}
+.bsr-planpop-tag{
+  position:absolute;left:16px;top:14px;padding:4px 10px;border-radius:999px;
+  background:var(--ss,#AF5F30);color:#FFFDF8;font-family:'Geist Mono',monospace;font-size:10.5px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;
+}
+.bsr-planpop-body{padding:22px 24px 20px}
+.bsr-planpop-body h2{margin:0 0 6px;font-size:23px;font-weight:750;letter-spacing:-.015em;line-height:1.2}
+.bsr-planpop-body > p{margin:0 0 18px;font-size:14px;line-height:1.55;color:var(--text-mute,#5A5140)}
+.bsr-planpop-opt{
+  display:flex;align-items:center;gap:12px;padding:14px 14px;border-radius:14px;margin-bottom:10px;
+  border:1px solid var(--line,rgba(28,24,18,.14));background:#FFFFFF;color:var(--text,#1C1812);text-decoration:none;
+  flex-wrap:wrap;
+}
+.bsr-planpop-opt.is-main{
+  background:linear-gradient(100deg,#B4673A,var(--ss,#AF5F30));border-color:transparent;color:#FFFDF8;
+  box-shadow:0 8px 20px rgba(175,95,48,.28);transition:transform .2s ease, filter .15s ease;
+}
+.bsr-planpop-opt.is-main:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.bsr-planpop-opt-ico{width:40px;height:40px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(255,253,248,.18)}
+.bsr-planpop-opt-text{flex:1;min-width:150px;display:flex;flex-direction:column;gap:2px;line-height:1.3}
+.bsr-planpop-opt-text strong{font-size:15px;font-weight:700}
+.bsr-planpop-opt-text span{font-size:12.5px;opacity:.8}
+.bsr-planpop-opt-go{font-size:18px;font-weight:700}
+.bsr-planpop-bhk{display:flex;gap:6px}
+.bsr-planpop-bhk a{
+  padding:8px 12px;border-radius:999px;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;
+  border:1px solid rgba(175,95,48,.35);color:var(--ss,#AF5F30);background:#FFF7E8;transition:background .15s ease, color .15s ease;
+}
+.bsr-planpop-bhk a:hover{background:var(--ss,#AF5F30);color:#FFFDF8;border-color:var(--ss,#AF5F30)}
+.bsr-planpop-skip{
+  display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;padding:13px 16px;border-radius:14px;cursor:pointer;
+  font:inherit;font-size:15px;font-weight:700;color:#FFFDF8;background:var(--brand,#3D4116);border:0;
+  transition:filter .15s ease;
+}
+.bsr-planpop-skip:hover{filter:brightness(1.12)}
+.bsr-planpop-note{margin:12px 0 0;text-align:center;font-size:11.5px;color:var(--text-dim,#8A7F68)}
+@keyframes bsrPlanFade{from{opacity:0}to{opacity:1}}
+@keyframes bsrPlanPop{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.bsr-planpop,.bsr-planpop-card{animation:none}.bsr-planpop-opt.is-main:hover{transform:none}}
+@media (max-width:480px){.bsr-planpop-art{height:130px}.bsr-planpop-body{padding:18px 18px 16px}.bsr-planpop-body h2{font-size:20px}}
+
+/* "See the sun inside your flat" button on the map, bottom right, just
+   above the map credit (which sits at bottom 12px). */
+.bsr-map-flat3d{display:none}
+@media (min-width:900px){
+  .bsr-map-flat3d{
+    position:absolute;right:14px;bottom:44px;z-index:16;
+    display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;cursor:pointer;
+    font:inherit;font-size:13.5px;font-weight:700;color:var(--text,#1C1812);
+    background:#FFFDF8;border:1px solid rgba(175,95,48,.45);
+    box-shadow:0 8px 22px rgba(28,24,18,.18);
+    transition:background .15s ease, border-color .15s ease, transform .2s ease;
+  }
+  .bsr-map-flat3d svg{color:var(--ss,#AF5F30)}
+  .bsr-map-flat3d:hover{background:#FFF4E0;border-color:var(--ss,#AF5F30);transform:translateY(-1px)}
+  .bsr-map-flat3d-new{
+    padding:2px 7px;border-radius:999px;background:var(--ss,#AF5F30);color:#FFFDF8;
+    font-family:'Geist Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.08em;
+  }
+}
+@media (prefers-reduced-motion:reduce){.bsr-map-flat3d:hover{transform:none}}
+
 /* The dock column never runs past the bottom of the map: if the steps,
    the fields and the CTA don't fit, the column scrolls instead of being
    cut off by the map's edge. */
 @media (min-width:900px){
-  .bsr-dockzone{max-height:calc(100% - 262px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  .bsr-dockzone{max-height:calc(100% - 262px - 84px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
     /* room for the cards' own shadows inside the scroll box */
     right:4px;width:min(332px, calc(100% - 8px));padding:4px 16px 24px}
   /* a tighter shadow that fits inside that padding, so it isn't clipped

@@ -366,6 +366,7 @@ export default function ReportScreen({ view = 'verdict' }) {
   const [nudgeStep, setNudgeStep] = useState(0);
   const [shakeStep, setShakeStep] = useState(0);
   const goRef = useRef(null);
+  const [planPromptOpen, setPlanPromptOpen] = useState(false);
 
   // ...and the way back to it from the verdict's own map toolbar.
   const openLocate = useCallback(() => {
@@ -854,11 +855,19 @@ export default function ReportScreen({ view = 'verdict' }) {
   // and pulling the map out from under a running capture would mean
   // photographing a map that is mid-resize.
   useEffect(() => {
-    if (!fullMapLive || reportOpen) return;
-    const onKey = (e) => { if (e.key === 'Escape') (goRef.current || confirmSpot)(); };
+    if (!fullMapLive || reportOpen || planPromptOpen) return;
+    const onKey = (e) => { if (e.key === 'Escape') (goRef.current || confirmSpot)({ viaKey: true }); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [fullMapLive, reportOpen]);
+  }, [fullMapLive, reportOpen, planPromptOpen]);
+
+  // Escape closes the floor-plan popup (and only that).
+  useEffect(() => {
+    if (!planPromptOpen) return;
+    const onKey = (e) => { if (e.key === 'Escape') setPlanPromptOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [planPromptOpen]);
 
   // Below 900px the map step's Floor/Facing card is a bottom sheet. Publish
   // its height as --bsr-dock-h so the report cards/bars (ReportModal) sit
@@ -932,8 +941,16 @@ export default function ReportScreen({ view = 'verdict' }) {
   // the step still missing and says what to do. If the 3D map didn't load
   // there's nothing to tap, so only floor and facing are asked for.
   const needPin = !pinTouched && !mapFailed;
-  const goToAnalysis = () => {
+  // "See the sun inside your flat" -- a centred popup every time See the
+  // analysis is pressed with a building, floor and facing set (and from
+  // the map's own button, bottom right). Opening the 3D flat is a new tab,
+  // so the popup stays and they carry on to the analysis from it. Not on
+  // the Escape-to-leave-full-screen path, and not when the popup's own
+  // Continue button sends them on.
+  const askPlan = (opts) => pinTouched && !opts?.viaKey && !opts?.skipPlan;
+  const goToAnalysis = (opts) => {
     const missing = needPin ? 1 : assumed ? 2 : 0;
+    if (!missing && askPlan(opts)) { setNudgeStep(0); setPlanPromptOpen(true); return; }
     if (!missing) { setNudgeStep(0); confirmSpot(); return; }
     setNudgeStep(missing);
     setShowUnitTip(true);
@@ -1985,19 +2002,6 @@ export default function ReportScreen({ view = 'verdict' }) {
                       ? (nudgeStep === 2 ? 'Set your floor and facing above to continue.' : 'Now set your floor and facing above.')
                       : 'All set - every score is for this exact spot and flat.'}
                 </p>
-                {/* Have a floor plan? The flat itself in 3D -- opens in a
-                    new tab with this pin, floor and facing, so the person
-                    only uploads the plan (or picks a typical 1/2/3 BHK).
-                    Sits ABOVE See the analysis and kept to one line: below
-                    it, the card ran past the bottom of the map and this was
-                    cut off. Shown once a building is picked. */}
-                {pinTouched && (
-                  <a className="bsr-mapcta-plan" href={flatSunHref} target="_blank" rel="noopener">
-                    <span className="bsr-mapcta-plan-ico" aria-hidden="true"><Sun size={15} strokeWidth={2.4} /></span>
-                    <span className="bsr-mapcta-plan-text"><strong>Have a floor plan?</strong><span>See sun in every room, in 3D</span></span>
-                    <span aria-hidden="true" className="bsr-mapcta-plan-go">↗</span>
-                  </a>
-                )}
                 <button
                   type="button"
                   className="bsr-mapcta-go"
@@ -2012,6 +2016,15 @@ export default function ReportScreen({ view = 'verdict' }) {
             </div>
           )}
 
+          {/* Bottom right of the map, just above the map credit: opens the
+              same "See the sun inside your flat" popup at any point in
+              the map step. Laptop/tablet only (hidden under 900px, where
+              the step sheet fills the bottom of the map). */}
+          <button type="button" className="bsr-map-flat3d" onClick={() => setPlanPromptOpen(true)}>
+            <Sun size={16} strokeWidth={2.4} aria-hidden="true" />
+            <span>See the sun inside your flat</span>
+            <span className="bsr-map-flat3d-new">3D</span>
+          </button>
           {!fullMap && mapbarNode}
         </div>
         {!fullMap && (
@@ -2701,6 +2714,69 @@ export default function ReportScreen({ view = 'verdict' }) {
       {verdictMode === 'boot' && bootNode}
       {verdictMode === 'error' && errorNode}
       {mapZone}
+      {planPromptOpen && typeof document !== 'undefined' && createPortal(
+        <div className="bsr-planpop" role="dialog" aria-modal="true" aria-labelledby="bsr-planpop-h" onClick={(e) => { if (e.target === e.currentTarget) setPlanPromptOpen(false); }}>
+          <div className="bsr-planpop-card">
+            <button type="button" className="bsr-planpop-x" aria-label="Close" onClick={() => setPlanPromptOpen(false)}>×</button>
+
+            {/* A small drawn room: sun outside, light through the window
+                onto the floor -- what the 3D view shows, at a glance. */}
+            <div className="bsr-planpop-art" aria-hidden="true">
+              <svg viewBox="0 0 520 172" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                  <linearGradient id="ppSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FCE9C4" /><stop offset="1" stopColor="#FFF8EC" /></linearGradient>
+                  <radialGradient id="ppSun" cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#FFD36E" /><stop offset=".6" stopColor="#F5B83D" /><stop offset="1" stopColor="#F5B83D" stopOpacity="0" /></radialGradient>
+                  <linearGradient id="ppBeam" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFD36E" stopOpacity=".65" /><stop offset="1" stopColor="#FFD36E" stopOpacity=".15" /></linearGradient>
+                </defs>
+                <rect width="520" height="172" fill="url(#ppSky)" />
+                <circle cx="420" cy="52" r="44" fill="url(#ppSun)" />
+                <circle cx="420" cy="52" r="17" fill="#F7B53A" />
+                <polygon points="148,124 260,86 372,124 260,162" fill="#E9D7B8" />
+                <polygon points="148,124 260,86 260,22 148,60" fill="#F3E8D6" />
+                <polygon points="260,86 372,124 372,60 260,22" fill="#FBF5EA" />
+                <polygon points="294,70 338,85 338,61 294,46" fill="#CFE2EE" stroke="#B8A98F" strokeWidth="1.5" />
+                <line x1="316" y1="77.5" x2="316" y2="53.5" stroke="#B8A98F" strokeWidth="1.2" />
+                <polygon points="294,70 338,85 300,140 252,123" fill="url(#ppBeam)" />
+                <polygon points="252,123 300,140 278,150 230,133" fill="#F7C96A" opacity=".95" />
+                <polyline points="148,124 260,162 372,124" fill="none" stroke="#D8C6A4" strokeWidth="1.5" />
+              </svg>
+              <span className="bsr-planpop-tag">New · 3D</span>
+            </div>
+
+            <div className="bsr-planpop-body">
+              <h2 id="bsr-planpop-h">See the sun inside your flat</h2>
+              <p>We build your flat in 3D on this building, floor {floor}, and show where sun falls in every room, month by month.</p>
+
+              <a className="bsr-planpop-opt is-main" href={flatSunHref} target="_blank" rel="noopener">
+                <span className="bsr-planpop-opt-ico" aria-hidden="true"><FileText size={20} strokeWidth={2.2} /></span>
+                <span className="bsr-planpop-opt-text">
+                  <strong>Upload your floor plan</strong>
+                  <span>The builder&apos;s brochure plan works best</span>
+                </span>
+                <span className="bsr-planpop-opt-go" aria-hidden="true">↗</span>
+              </a>
+
+              <div className="bsr-planpop-opt">
+                <span className="bsr-planpop-opt-text">
+                  <strong>No plan? Pick your flat type</strong>
+                  <span>See a typical layout like yours</span>
+                </span>
+                <span className="bsr-planpop-bhk">
+                  {[['1bhk', '1 BHK'], ['2bhk', '2 BHK'], ['3bhk', '3 BHK']].map(([id, label]) => (
+                    <a key={id} href={`${flatSunHref}&layout=${id}`} target="_blank" rel="noopener">{label}</a>
+                  ))}
+                </span>
+              </div>
+
+              <button type="button" className="bsr-planpop-skip" onClick={() => { setPlanPromptOpen(false); goToAnalysis({ skipPlan: true }); }}>
+                Continue to the analysis <span aria-hidden="true">→</span>
+              </button>
+              <p className="bsr-planpop-note">The 3D view opens in a new tab, so this page stays as it is.</p>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
       {verdictMode === 'ready' && !phoneHero && (
         <>
 

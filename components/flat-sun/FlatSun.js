@@ -160,6 +160,7 @@ export default function FlatSun() {
       facingBearing: FACING_BEARING[facing] ?? null,
       building: params.get('building') || '',
       pinCode: params.get('pin_code') || '',
+      layout: params.get('layout') || '',
     };
   }, [params]);
 
@@ -235,6 +236,14 @@ export default function FlatSun() {
     const g = layoutGeometry(id);
     if (g) applyGeometry(g, g.aspect);
   };
+
+  // Opened from the report's popup with a flat type picked (?layout=2bhk):
+  // start straight on that typical layout.
+  const [layoutFromUrl, setLayoutFromUrl] = useState(false);
+  if (!layoutFromUrl && initial.layout && layoutGeometry(initial.layout)) {
+    setLayoutFromUrl(true);
+    pickLayout(initial.layout);
+  }
 
   // ── Neighbouring buildings ──
   const locKey = loc ? `${loc.lat},${loc.lon}` : null;
