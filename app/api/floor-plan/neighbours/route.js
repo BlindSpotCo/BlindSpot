@@ -15,7 +15,13 @@ import '@/lib/sunscout/networkFix';
 import { ASSUMED_HEIGHT_M } from '@/lib/sunscout/buildingHeights';
 import { timeZoneAt } from '@/lib/tz';
 
-const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+// Public Overpass servers, tried in order: the main one is often busy or
+// unreachable from some networks, and the mirrors serve the same data.
+const OVERPASS_URLS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+];
 const RADIUS_M = 200;
 const LEVEL_M = 3.2;
 
@@ -50,21 +56,35 @@ export async function GET(req) {
   // bundling tz-lookup itself (same split as /api/sunscout/solar).
   const timeZone = timeZoneAt(lat, lon);
   const query = `[out:json][timeout:10];way["building"](around:${RADIUS_M},${lat},${lon});out tags geom;`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  let data = null;
+  let lastErr = null;
+  for (const url of OVERPASS_URLS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 9000);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'User-Agent': 'BlindSpot/1.0 (+https://blindspot.properties; property intelligence platform)',
+        },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (!res.ok) { lastErr = `${new URL(url).host} returned ${res.status}`; continue; }
+      data = await res.json();
+      break;
+    } catch (err) {
+      clearTimeout(timer);
+      lastErr = `${new URL(url).host}: ${err?.message || err}`;
+    }
+  }
+  if (!data) {
+    console.error('[floor-plan/neighbours] every Overpass server failed:', lastErr);
+    return NextResponse.json({ buildings: [], timeZone, error: 'Map data could not be reached.' }, { status: 200 });
+  }
   try {
-    const res = await fetch(OVERPASS_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'User-Agent': 'BlindSpot/1.0 (+https://blindspot.properties; property intelligence platform)',
-      },
-      body: `data=${encodeURIComponent(query)}`,
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-    if (!res.ok) return NextResponse.json({ buildings: [], timeZone, error: `Map data returned ${res.status}` }, { status: 200 });
-    const data = await res.json();
     const mPerDegLat = 111320;
     const mPerDegLon = 111320 * Math.cos((lat * Math.PI) / 180);
     const buildings = [];
@@ -80,8 +100,7 @@ export async function GET(req) {
     }
     return NextResponse.json({ buildings, timeZone, assumedCount, assumedHeightM: ASSUMED_HEIGHT_M, ownHeight });
   } catch (err) {
-    clearTimeout(timer);
-    console.error('[floor-plan/neighbours] Overpass errored:', err?.message || err);
-    return NextResponse.json({ buildings: [], timeZone, error: 'Map data timed out.' }, { status: 200 });
+    console.error('[floor-plan/neighbours] could not read map data:', err?.message || err);
+    return NextResponse.json({ buildings: [], timeZone, error: 'Map data could not be read.' }, { status: 200 });
   }
 }

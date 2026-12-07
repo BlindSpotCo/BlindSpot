@@ -11,10 +11,10 @@
 // is not uploaded twice. Same Gemini helper and model list as /analyze.
 
 import { NextResponse } from 'next/server';
-import { GEMINI_MODELS, fetchGemini } from '@/lib/gemini';
+import { GEMINI_MODELS, fetchGemini, deadModels, retryDelayMs } from '@/lib/gemini';
 import { fileToImageDataUrl, FloorPlanInputError } from '@/lib/floorplan/toImage';
 
-export const maxDuration = 60;
+export const maxDuration = 90;
 
 const PROMPT = `You are reading an architectural floor plan image to build a simple 3D model of it. Do NOT give design advice. Only measure.
 
@@ -115,27 +115,42 @@ export async function POST(req) {
 
   const contents = [{ role: 'user', parts: [{ text: PROMPT }, { inlineData: { mimeType: match[1], data: match[2] } }] }];
 
-  for (const model of GEMINI_MODELS) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      let res;
-      try {
-        res = await fetchGemini(model, { contents, generationConfig: { maxOutputTokens: 8192, temperature: 0.1 } });
-      } catch (err) {
-        console.error(`[floor-plan/geometry] network error (${model})`, err?.message || err);
-        if (attempt === 0) { await new Promise((r) => setTimeout(r, 800)); continue; }
+  // Busy models (503 "high demand") are common and short-lived, so each
+  // model gets three tries with growing waits before moving on, and the
+  // whole list is walked twice. Models the key can't use (404/403) are
+  // skipped for the life of the server, same as the report route.
+  const busyWaits = [1500, 3500];
+  for (let round = 0; round < 2; round++) {
+    for (const model of GEMINI_MODELS) {
+      if (deadModels.has(model)) continue;
+      for (let attempt = 0; attempt <= busyWaits.length; attempt++) {
+        let res;
+        try {
+          res = await fetchGemini(model, { contents, generationConfig: { maxOutputTokens: 8192, temperature: 0.1 } });
+        } catch (err) {
+          console.error(`[floor-plan/geometry] network error (${model})`, err?.message || err);
+          if (attempt < busyWaits.length) { await new Promise((r) => setTimeout(r, busyWaits[attempt])); continue; }
+          break;
+        }
+        if (res.ok) {
+          const data = await res.json();
+          const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+          const parsed = extractJson(text);
+          if (parsed) return NextResponse.json({ ...clean(parsed), imageDataUrl });
+          break;
+        }
+        const errText = await res.text();
+        console.error(`[floor-plan/geometry] ${model} failed ${res.status}`);
+        if (res.status === 404 || res.status === 403) { deadModels.add(model); break; }
+        if (res.status === 429) {
+          const wait = retryDelayMs(errText);
+          if (wait && wait <= 8000 && attempt < busyWaits.length) { await new Promise((r) => setTimeout(r, wait)); continue; }
+          break;
+        }
+        if (res.status >= 500 && attempt < busyWaits.length) { await new Promise((r) => setTimeout(r, busyWaits[attempt])); continue; }
         break;
       }
-      if (!res.ok) {
-        console.error(`[floor-plan/geometry] ${model} failed`, res.status);
-        if (attempt === 0 && res.status >= 500) { await new Promise((r) => setTimeout(r, 800)); continue; }
-        break;
-      }
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-      const parsed = extractJson(text);
-      if (parsed) return NextResponse.json({ ...clean(parsed), imageDataUrl });
-      break;
     }
   }
-  return NextResponse.json({ error: 'Could not read the room shapes from this plan. Please try again.' }, { status: 502 });
+  return NextResponse.json({ error: 'Google\'s AI is very busy right now, so we could not read your plan. Please try again in a minute.' }, { status: 502 });
 }
