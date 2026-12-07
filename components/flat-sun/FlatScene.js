@@ -21,7 +21,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CEILING_M, FLOOR_TO_FLOOR_M, worldToPlan } from '@/lib/floorplan/roomSun';
 
 const WALL_T = 0.18;
-const OPENING_Z = { window: [0.9, 2.1], balcony_door: [0, 2.2], opening: [0, 2.6] };
+const OPENING_Z = { window: [0.9, 2.1], balcony_door: [0, 2.4], opening: [0, 2.6] };
+const RAIL_H = 1.05;
 const NEIGHBOUR_RADIUS_M = 130;
 const C = {
   floor: '#F2E6CF',
@@ -135,6 +136,8 @@ export default function FlatScene({ plan, upBearing, floor, buildings, sun, dayS
     const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
     const wallMat = lam(C.wall);
     const glassMat = lam(C.glass, { transparent: true, opacity: 0.28, depthWrite: false });
+    const railGlassMat = lam(C.glass, { transparent: true, opacity: 0.18, depthWrite: false });
+    const frameMat = lam('#8C8476');
     // Ceiling slabs: never drawn, but they cast shadow -- the slab above is
     // what stops high midday sun from reaching deep into a room.
     const slabMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
@@ -218,6 +221,21 @@ export default function FlatScene({ plan, upBearing, floor, buildings, sun, dayS
         wallPiece(e, off, a, b, 0, lo, wallMat, true);
         wallPiece(e, off, a, b, hi, CEILING_M, wallMat, true);
         if (o.kind === 'window') wallPiece(e, off, a, b, lo, hi, glassMat, false);
+        // Balcony glass: a sliding glass wall, with slim frames every
+        // ~1.2 m (the frames cast thin shadows, the glass doesn't).
+        if (o.kind === 'balcony_door') {
+          wallPiece(e, off, a, b, lo, hi, glassMat, false);
+          const n = Math.max(1, Math.round((b - a) / 1.2));
+          for (let k = 0; k <= n; k++) {
+            const at = a + ((b - a) * k) / n;
+            wallPiece(e, off, at - 0.03, at + 0.03, lo, hi, frameMat, true);
+          }
+        }
+        // A balcony's open side: glass railing to 1.05 m with a top rail.
+        if (o.kind === 'opening' && plan.rooms[e.room]?.outdoor) {
+          wallPiece(e, off, a, b, 0, RAIL_H, railGlassMat, false);
+          wallPiece(e, off, a, b, RAIL_H, RAIL_H + 0.05, frameMat, true);
+        }
         cursor = b;
       }
       wallPiece(e, off, cursor, e.b, 0, CEILING_M, wallMat, true);

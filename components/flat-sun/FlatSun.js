@@ -502,6 +502,7 @@ export default function FlatSun() {
                 <span style={{ color: OPENING_COLOR.window, fontWeight: 700 }}>■</span> window{'  '}
                 <span style={{ color: OPENING_COLOR.balcony_door, fontWeight: 700 }}>■</span> balcony door{'  '}
                 <span style={{ color: OPENING_COLOR.opening, fontWeight: 700 }}>■</span> open side.{' '}
+                Walls between a room and its balcony are treated as full glass, and the balcony&apos;s outer sides as open with a railing, even where the plan draws only a door.{' '}
                 {geo.note} {geo.typical ? 'Your own plan will give your real numbers.' : 'If a window is missing or in the wrong place, the sun hours for that room will be off.'}
               </p>
             </div>
@@ -519,7 +520,7 @@ export default function FlatSun() {
             <div className="fs-card" style={{ padding: 16 }}>
               <span className="fs-lbl">How this is worked out</span>
               <p className="fs-note">
-                Sun position: NOAA solar maths for your exact location and date. Light enters only through the windows and doors on your plan, below a 2.8 m ceiling, with the slab above casting shade. Neighbouring buildings come from OpenStreetMap
+                Sun position: NOAA solar maths for your exact location and date. Light enters through the windows on your plan and through balcony glass (floor to 2.4 m), below a 2.8 m ceiling, with the slab above casting shade. Neighbouring buildings come from OpenStreetMap
                 {nb && !nb.error ? ` (${nb.buildings.length} nearby${nb.assumedCount ? `; ${nb.assumedCount} had no height, so we assumed ${nb.assumedHeightM} m` : ''})` : ''}
                 {nb?.error ? ' (could not be loaded this time, so shade from neighbours is not counted)' : ''}.
                 The flat is placed at the centre of the building you picked. Not counted: trees, curtains, the side walls of balconies above you.
