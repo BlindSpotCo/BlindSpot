@@ -2066,6 +2066,18 @@ export default function ReportScreen({ view = 'verdict' }) {
   // (see `if (!hasPlace)` above), where a hook can't legally live.
   const compareSlot = encodeSlots([{ name: address || '', lat, lon, pin: pinCode || '', floor, facing }]);
   const compareHref = compareSlot ? `/compare?c=${compareSlot}` : '/compare';
+  // "Your flat in 3D" (app/flat-sun): opens in a new tab with this flat's
+  // place, floor, facing and the building tapped on the map, so all that's
+  // left there is uploading the floor plan.
+  const flatSunHref = (() => {
+    const q = new URLSearchParams();
+    if (Number.isFinite(lat) && Number.isFinite(lon)) { q.set('lat', String(lat)); q.set('lon', String(lon)); }
+    if (floorSet) q.set('floor', String(floor));
+    if (facingSet) q.set('facing', facing);
+    if (address) q.set('label', address);
+    if (picked && picked.lat === lat && picked.lon === lon && picked.id) q.set('building', String(picked.id));
+    return `/flat-sun?${q.toString()}`;
+  })();
   // A six-digit pin written in the address that isn't the one the area data
   // is for (the pin lookup sometimes lands on the pincode next door).
   const addrPins = Array.from(new Set((address || '').match(/\b\d{6}\b/g) || []));
@@ -2150,6 +2162,7 @@ export default function ReportScreen({ view = 'verdict' }) {
           mapReady={!mapLoading && !mapFailed}
           overall={topScore}
           compareHref={compareHref}
+          flatSunHref={flatSunHref}
           onUsePin={(v) => setPlace((p) => ({ ...p, pinCode: v }))}
           rate={{ word, tone: toneOf }}
           checks={actions}
@@ -2649,6 +2662,18 @@ export default function ReportScreen({ view = 'verdict' }) {
                   <span>Get the <span className="bsr-cta-long">year-round </span>sunlight report →</span>
                     </button>
               </p>
+
+              {/* Next step after seeing the building's shadows: the flat
+                  itself, room by room, from its floor plan. New tab, so the
+                  report stays where it was. */}
+              <a className="bsr-flat3d" href={flatSunHref} target="_blank" rel="noopener">
+                <span className="bsr-flat3d-ico" aria-hidden="true"><Sun size={20} strokeWidth={2.2} /></span>
+                <span className="bsr-flat3d-text">
+                  <strong>See the sun inside your flat</strong>
+                  <span>Upload the floor plan. We build your flat in 3D on this building and show where sun falls in each room, month by month.</span>
+                </span>
+                <span className="bsr-flat3d-go" aria-hidden="true">Open ↗</span>
+              </a>
             </section>
           </div>
 

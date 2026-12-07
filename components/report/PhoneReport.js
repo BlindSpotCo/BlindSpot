@@ -268,7 +268,7 @@ export default function PhoneReport({
   area, unit, address, floor, facing, unitSet,
   onChangeFlat, onRequestReport, reportBusy, pinFixForm, pinFixOpen, setPinFixOpen,
   seasonKey, setSeasonKey, animating, setAnimating, minutes, setMinutes, clock, mapReady, overall, rate,
-  compareHref, onUsePin, checks = [], ticked, onTick, notes = {}, onNote,
+  compareHref, flatSunHref, onUsePin, checks = [], ticked, onTick, notes = {}, onNote,
 }) {
   const hasArea = Boolean(area);
   const sun = useMemo(() => sunStats(unit?.sunYear), [unit?.sunYear]);
@@ -693,6 +693,16 @@ export default function PhoneReport({
           </span>
           <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />
         </Link>
+        {flatSunHref && (
+          <a href={flatSunHref} target="_blank" rel="noopener" className="bsrp-sunbtn bsrp-morebtn">
+            <span className="bsrp-sunbtn-ico is-flat3d" aria-hidden="true"><Sun size={18} strokeWidth={2.2} /></span>
+            <span className="bsrp-sunbtn-text">
+              <strong>See the sun inside your flat</strong>
+              <span>Upload the floor plan, see each room in 3D</span>
+            </span>
+            <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />
+          </a>
+        )}
         <Link href="/floor-plan-analysis" className="bsrp-sunbtn bsrp-morebtn">
           <span className="bsrp-sunbtn-ico is-furnish" aria-hidden="true"><Sofa size={18} strokeWidth={2.2} /></span>
           <span className="bsrp-sunbtn-text">

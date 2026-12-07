@@ -40,6 +40,9 @@ export async function GET(req) {
   const { searchParams } = new URL(req.url);
   const lat = parseFloat(searchParams.get('lat'));
   const lon = parseFloat(searchParams.get('lon'));
+  // The tapped building's id from the 3D map, when the flow has one; it is
+  // the flat's own building, so it is left out of the neighbours.
+  const ownId = (searchParams.get('building') || '').replace(/[^0-9]/g, '');
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85) {
     return NextResponse.json({ error: 'lat and lon are required.' }, { status: 400 });
   }
@@ -71,7 +74,7 @@ export async function GET(req) {
       if (!Array.isArray(el.geometry) || el.geometry.length < 4) continue;
       const poly = el.geometry.map((g) => [(g.lon - lon) * mPerDegLon, (g.lat - lat) * mPerDegLat]);
       const { h, assumed } = heightOf(el.tags);
-      if (inside([0, 0], poly)) { ownHeight = assumed ? null : h; continue; }
+      if ((ownId && String(el.id) === ownId) || inside([0, 0], poly)) { ownHeight = assumed ? null : h; continue; }
       if (assumed) assumedCount++;
       buildings.push({ poly: poly.map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]), h: Math.round(h * 10) / 10, assumed });
     }

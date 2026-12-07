@@ -20,7 +20,6 @@
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import SaveReportButton from '@/components/reports/SaveReportButton';
-import RoomSunPanel from '@/components/floor-plan/RoomSunPanel';
 
 const CSS = `
 .fp { font-family: 'Geist', sans-serif; }
@@ -287,9 +286,6 @@ export default function FloorPlanAnalysis({ embedded = false }) {
             {result.confidence_note && (
               <p style={{ fontSize: 12.5, color: 'var(--text-dim)', marginBottom: 20, lineHeight: 1.5, maxWidth: 720 }}>{result.confidence_note}</p>
             )}
-
-            {/* ── Sun in each room: the plan as 3D rooms with real sun patches ── */}
-            {result.imageDataUrl && <RoomSunPanel imageDataUrl={result.imageDataUrl} />}
 
             {/* ── Dream home vision hero ── */}
             {result.dream_home_vision && (

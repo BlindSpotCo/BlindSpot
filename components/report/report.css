@@ -2889,3 +2889,21 @@ button.bsr-cta.is-needs-unit:hover:not(:disabled){background:rgba(61,65,22,.07);
   .bsr-step-fields .bsr-set-field span{font-size:10.5px}
 }
 .bsr-dock.is-shake-2 .bsr-step-fields{ animation:none }
+
+/* "See the sun inside your flat" -- the step after the building's shadows:
+   opens app/flat-sun in a new tab for the floor plan upload. A card, not a
+   link, so it reads as the next thing to do for this flat. */
+.bsr-flat3d{
+  display:flex;align-items:center;gap:14px;margin-top:14px;padding:14px 16px;
+  border:1px solid color-mix(in srgb, var(--ss,#AF5F30) 35%, transparent);border-radius:10px;
+  background:linear-gradient(100deg, #FFF6E6, #FFFDF8 70%);
+  color:var(--text,#1C1812);text-decoration:none;
+  transition:border-color .15s ease, transform .2s ease, box-shadow .2s ease;
+}
+.bsr-flat3d:hover{border-color:var(--ss,#AF5F30);box-shadow:0 6px 18px rgba(175,95,48,.12);transform:translateY(-1px)}
+.bsr-flat3d-ico{width:40px;height:40px;flex:none;border-radius:50%;background:#F7E2B8;color:#8A4A22;display:inline-flex;align-items:center;justify-content:center}
+.bsr-flat3d-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.bsr-flat3d-text strong{font-size:14.5px;font-weight:700}
+.bsr-flat3d-text span{font-size:12.5px;line-height:1.45;color:var(--text-mute,#5A5140)}
+.bsr-flat3d-go{flex:none;font-size:12.5px;font-weight:700;color:var(--ss,#AF5F30);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.bsr-flat3d{transition:none}.bsr-flat3d:hover{transform:none}}

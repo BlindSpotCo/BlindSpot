@@ -12,12 +12,13 @@
 
 import { NextResponse } from 'next/server';
 import { GEMINI_MODELS, fetchGemini } from '@/lib/gemini';
+import { fileToImageDataUrl, FloorPlanInputError } from '@/lib/floorplan/toImage';
 
 export const maxDuration = 60;
 
 const PROMPT = `You are reading an architectural floor plan image to build a simple 3D model of it. Do NOT give design advice. Only measure.
 
-Return every room or space as an axis-aligned rectangle in IMAGE coordinates, as fractions of the image width (x) and height (y): x0,y0 = top-left corner, x1,y1 = bottom-right corner, 0 = left/top edge of the image, 1 = right/bottom edge. If a room is L-shaped, split it into two rectangles with the same name. Follow the inside face of the walls as closely as you can; neighbouring rooms should share edges, not overlap.
+Return every room or space as an axis-aligned rectangle in IMAGE coordinates, as fractions of the image width (x) and height (y): x0,y0 = top-left corner, x1,y1 = bottom-right corner, 0 = left/top edge of the image, 1 = right/bottom edge. If a room is L-shaped, split it into two rectangles with the same name. Follow the inside face of the walls as closely as you can; neighbouring rooms should share edges, not overlap. Include corridors, passages and the foyer as rooms too, so the rectangles together cover the whole flat. Measure carefully: windows are usually drawn as thin double or triple lines in the wall, balcony doors as wider openings onto the balcony.
 
 For every room, list the openings in its walls that let daylight in or connect it to another space: windows, balcony / sliding doors, open archways, and doors to the outside. Ignore ordinary doors between two indoor rooms. For each opening give:
 - "side": which wall of that room's rectangle it sits on: "top", "right", "bottom" or "left" (as seen in the image).
@@ -93,11 +94,19 @@ export async function POST(req) {
   if (!process.env.GEMINI_API_KEY) {
     return NextResponse.json({ error: 'Server is missing GEMINI_API_KEY.' }, { status: 500 });
   }
+  // Either a fresh upload (multipart, from the flat-sun page) or an image
+  // another step already converted (JSON { imageDataUrl }).
   let imageDataUrl;
   try {
-    ({ imageDataUrl } = await req.json());
-  } catch {
-    return NextResponse.json({ error: 'Bad request.' }, { status: 400 });
+    if ((req.headers.get('content-type') || '').includes('multipart/form-data')) {
+      const form = await req.formData();
+      imageDataUrl = await fileToImageDataUrl(form.get('file'));
+    } else {
+      ({ imageDataUrl } = await req.json());
+    }
+  } catch (err) {
+    if (err instanceof FloorPlanInputError) return NextResponse.json({ error: err.message }, { status: 400 });
+    return NextResponse.json({ error: 'Could not read that file. Please try a clearer PDF, JPG, or PNG.' }, { status: 400 });
   }
   const match = typeof imageDataUrl === 'string' && imageDataUrl.match(/^data:(image\/\w+);base64,(.+)$/);
   if (!match) return NextResponse.json({ error: 'Missing floor plan image.' }, { status: 400 });
@@ -124,7 +133,7 @@ export async function POST(req) {
       const data = await res.json();
       const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
       const parsed = extractJson(text);
-      if (parsed) return NextResponse.json(clean(parsed));
+      if (parsed) return NextResponse.json({ ...clean(parsed), imageDataUrl });
       break;
     }
   }
