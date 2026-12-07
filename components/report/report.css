@@ -2907,3 +2907,17 @@ button.bsr-cta.is-needs-unit:hover:not(:disabled){background:rgba(61,65,22,.07);
 .bsr-flat3d-text span{font-size:12.5px;line-height:1.45;color:var(--text-mute,#5A5140)}
 .bsr-flat3d-go{flex:none;font-size:12.5px;font-weight:700;color:var(--ss,#AF5F30);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.bsr-flat3d{transition:none}.bsr-flat3d:hover{transform:none}}
+
+/* "Have a floor plan?" under See the analysis on the map card: the
+   optional next step for this flat, opening app/flat-sun in a new tab.
+   Quieter than the main button so it never competes with it. */
+.bsr-mapcta-plan{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
+  border:1px dashed color-mix(in srgb, var(--ss,#AF5F30) 55%, transparent);
+  background:#FFF7E8;color:var(--text,#1C1812);font-size:13px;line-height:1.4;text-decoration:none;
+  transition:border-color .15s ease, background .15s ease;
+}
+.bsr-mapcta-plan:hover{border-style:solid;border-color:var(--ss,#AF5F30);background:#FFF1D8}
+.bsr-mapcta-plan strong{font-weight:700;margin-right:2px}
+.bsr-mapcta-plan-ico{width:28px;height:28px;flex:none;border-radius:50%;background:#F7E2B8;color:#8A4A22;display:inline-flex;align-items:center;justify-content:center}
+.bsr-mapcta-plan-go{margin-left:auto;font-weight:700;color:var(--ss,#AF5F30)}

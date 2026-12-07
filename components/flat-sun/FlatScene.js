@@ -24,13 +24,13 @@ const WALL_T = 0.18;
 const OPENING_Z = { window: [0.9, 2.1], balcony_door: [0, 2.2], opening: [0, 2.6] };
 const NEIGHBOUR_RADIUS_M = 130;
 const C = {
-  floor: '#EFE5D3',
-  outdoor: '#DDD1BA',
+  floor: '#F2E6CF',
+  outdoor: '#E6D9C1',
   wall: '#FBF7EF',
   glass: '#A9CBE0',
   stack: '#E2DBCE',
   neighbour: '#B9C3CC',
-  ground: '#EEE9E0',
+  ground: '#F1ECE3',
   sun: '#F5B83D',
   accent: '#AF5F30',
 };
@@ -99,7 +99,7 @@ export default function FlatScene({ plan, upBearing, floor, buildings, sun, dayS
     renderer.setSize(mount.clientWidth, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.12;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     mount.appendChild(renderer.domElement);
@@ -112,9 +112,11 @@ export default function FlatScene({ plan, upBearing, floor, buildings, sun, dayS
     controls.maxDistance = span * 8;
 
     // Lights. Low sky fill so sunlit floor reads clearly against shade.
-    const hemi = new THREE.HemisphereLight('#FFF8EE', '#C9BFAE', 1.7);
+    // Cool, soft sky fill for the shade and a strong warm sun: sunlit floor
+    // reads as warm light, shade as cool -- the way a room actually looks.
+    const hemi = new THREE.HemisphereLight('#DCE6F5', '#B5AB98', 1.05);
     scene.add(hemi);
-    const sunLight = new THREE.DirectionalLight('#FFD98F', 3.0);
+    const sunLight = new THREE.DirectionalLight('#FFC768', 4.6);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(4096, 4096);
     const half = span * 0.8;
@@ -329,7 +331,7 @@ export default function FlatScene({ plan, upBearing, floor, buildings, sun, dayS
     const centre = new THREE.Vector3(st.cx, st.floorY, st.cz);
     const dir = dirOf(sun.dx, sun.dy, Math.max(sun.el, 0.5));
     st.sunLight.position.copy(centre.clone().add(dir.clone().multiplyScalar(400)));
-    st.sunLight.intensity = up ? 3.0 : 0;
+    st.sunLight.intensity = up ? 4.6 : 0;
     const ballAt = centre.clone().add(dir.clone().multiplyScalar(st.sunR));
     st.sunBall.position.copy(ballAt);
     st.sunBall.visible = up;

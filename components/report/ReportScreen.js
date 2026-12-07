@@ -1721,6 +1721,19 @@ export default function ReportScreen({ view = 'verdict' }) {
   const phoneHero = isPhone && !fullMap && state !== 'error' && Boolean(scores);
   const phoneSun = phoneHero && phoneView === 'sun';
   const mapParked = !fullMap && state !== 'error' && !phoneSun;
+  // "Your flat in 3D" (app/flat-sun): opens in a new tab with this flat's
+  // place, floor, facing and the building tapped on the map, so all that's
+  // left there is uploading the floor plan.
+  const flatSunHref = (() => {
+    const q = new URLSearchParams();
+    if (Number.isFinite(lat) && Number.isFinite(lon)) { q.set('lat', String(lat)); q.set('lon', String(lon)); }
+    if (floorSet) q.set('floor', String(floor));
+    if (facingSet) q.set('facing', facing);
+    if (address) q.set('label', address);
+    if (picked && picked.lat === lat && picked.lon === lon && picked.id) q.set('building', String(picked.id));
+    return `/flat-sun?${q.toString()}`;
+  })();
+
   const mapZone = (
       <section
         className={`bsr-mapzone${fullMap ? ' is-full' : ''}${mapParked ? ' is-parked' : ''}${phoneSun ? ' is-phone-sun' : ''}`}
@@ -1981,6 +1994,16 @@ export default function ReportScreen({ view = 'verdict' }) {
                   <span className="bsr-mapcta-short">See analysis</span>
                   <span aria-hidden="true"> →</span>
                 </button>
+                {/* Have a floor plan? The flat itself in 3D -- opens in a
+                    new tab with this pin, floor and facing, so the person
+                    only uploads the plan. Shown once a building is picked. */}
+                {pinTouched && (
+                  <a className="bsr-mapcta-plan" href={flatSunHref} target="_blank" rel="noopener">
+                    <span className="bsr-mapcta-plan-ico" aria-hidden="true"><Sun size={16} strokeWidth={2.4} /></span>
+                    <span><strong>Have a floor plan?</strong> See your flat in 3D, with sun in every room</span>
+                    <span aria-hidden="true" className="bsr-mapcta-plan-go">↗</span>
+                  </a>
+                )}
               </div>
             </div>
           )}
@@ -2066,18 +2089,7 @@ export default function ReportScreen({ view = 'verdict' }) {
   // (see `if (!hasPlace)` above), where a hook can't legally live.
   const compareSlot = encodeSlots([{ name: address || '', lat, lon, pin: pinCode || '', floor, facing }]);
   const compareHref = compareSlot ? `/compare?c=${compareSlot}` : '/compare';
-  // "Your flat in 3D" (app/flat-sun): opens in a new tab with this flat's
-  // place, floor, facing and the building tapped on the map, so all that's
-  // left there is uploading the floor plan.
-  const flatSunHref = (() => {
-    const q = new URLSearchParams();
-    if (Number.isFinite(lat) && Number.isFinite(lon)) { q.set('lat', String(lat)); q.set('lon', String(lon)); }
-    if (floorSet) q.set('floor', String(floor));
-    if (facingSet) q.set('facing', facing);
-    if (address) q.set('label', address);
-    if (picked && picked.lat === lat && picked.lon === lon && picked.id) q.set('building', String(picked.id));
-    return `/flat-sun?${q.toString()}`;
-  })();
+
   // A six-digit pin written in the address that isn't the one the area data
   // is for (the pin lookup sometimes lands on the pincode next door).
   const addrPins = Array.from(new Set((address || '').match(/\b\d{6}\b/g) || []));

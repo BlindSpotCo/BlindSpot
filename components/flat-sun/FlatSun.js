@@ -18,6 +18,7 @@ import {
   planToMetres, sunInPlan, sunPatches, blockedRoomsAt, daySunSteps,
   roomSunHours, clockLabel, guessUpBearing, FLOOR_TO_FLOOR_M,
 } from '@/lib/floorplan/roomSun';
+import { LAYOUT_CHOICES, layoutGeometry } from '@/lib/floorplan/layouts';
 
 const FlatScene = dynamic(() => import('./FlatScene'), {
   ssr: false,
@@ -118,13 +119,15 @@ function AddressSearch({ onPick }) {
 function PlanCheck({ geo, imageDataUrl, activeRoom, onPick }) {
   return (
     <div style={{ position: 'relative', border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden', background: '#fff' }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={imageDataUrl} alt="Your floor plan" style={{ width: '100%', display: 'block', opacity: 0.55 }} />
+      {imageDataUrl
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img src={imageDataUrl} alt="Your floor plan" style={{ width: '100%', display: 'block', opacity: 0.55 }} />
+        : <div style={{ paddingTop: `${(geo.aspect || 1) * 100}%` }} />}
       <svg viewBox="0 0 1 1" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
         {geo.rooms.map((r, i) => (
           <g key={i} onClick={() => onPick(i)} style={{ cursor: 'pointer' }}>
             <rect x={r.x0} y={r.y0} width={r.x1 - r.x0} height={r.y1 - r.y0}
-              fill={i === activeRoom ? 'rgba(175,95,48,.18)' : 'rgba(245,195,67,.10)'} stroke="#AF5F30" strokeWidth="0.003" vectorEffect="non-scaling-stroke" />
+              fill={i === activeRoom ? 'rgba(175,95,48,.18)' : 'rgba(245,195,67,.10)'} stroke="#AF5F30" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
             {r.openings.map((o, j) => {
               const horiz = o.side === 'top' || o.side === 'bottom';
               const c = o.side === 'top' ? r.y0 : o.side === 'bottom' ? r.y1 : o.side === 'left' ? r.x0 : r.x1;
@@ -135,6 +138,9 @@ function PlanCheck({ geo, imageDataUrl, activeRoom, onPick }) {
           </g>
         ))}
       </svg>
+      {geo.rooms.map((r, i) => (
+        <span key={i} style={{ position: 'absolute', left: `${((r.x0 + r.x1) / 2) * 100}%`, top: `${((r.y0 + r.y1) / 2) * 100}%`, transform: 'translate(-50%, -50%)', fontSize: 10.5, fontWeight: 600, color: '#5A4A36', background: 'rgba(255,253,248,.85)', padding: '1px 5px', borderRadius: 6, pointerEvents: 'none', whiteSpace: 'nowrap' }}>{r.name}</span>
+      ))}
     </div>
   );
 }
@@ -174,7 +180,31 @@ export default function FlatSun() {
   const [activeRoom, setActiveRoom] = useState(null);
   const [nbFor, setNbFor] = useState({ key: null, data: null });
 
-  // ── Upload and read the plan ──
+  // ── Use a read plan or a typical layout ──
+  const applyGeometry = (data, aspect) => {
+    setImgAspect(aspect);
+    if (data.north_deg != null) {
+      setUpBearing(Math.round((360 - data.north_deg) % 360));
+      setUpWhy('Turned using the north arrow on your plan.');
+    } else {
+      const g = guessUpBearing(data, initial.facingBearing);
+      if (g) {
+        setUpBearing(Math.round(g.upBearing));
+        setUpWhy(data.typical
+          ? `Turned so the balcony faces ${dirName(initial.facingBearing)}, as set in your report.`
+          : `Your plan has no north arrow, so we turned it so the ${SIDE_WORD[g.side]} side (balcony / biggest windows) faces ${dirName(initial.facingBearing)}, as set in your report. Turn it if that's wrong.`);
+      } else {
+        setUpBearing(0);
+        setUpWhy(data.typical ? 'Turn the layout until the balcony faces the way yours does.' : 'Your plan has no north arrow. Turn the plan until it matches how your flat sits.');
+      }
+    }
+    if (data.plan_width_m) { setPlanWidth(Math.round(data.plan_width_m * 10) / 10); setWidthFromPlan(true); }
+    else { setPlanWidth(12); setWidthFromPlan(false); }
+    setGeo(data);
+    setActiveRoom(null);
+    setStatus('done');
+  };
+
   const handleFile = async (file) => {
     if (!file) return;
     setStatus('loading'); setErr(null);
@@ -191,29 +221,16 @@ export default function FlatSun() {
         img.onerror = () => resolve(1);
         img.src = data.imageDataUrl;
       });
-      setImgAspect(aspect);
-      if (data.north_deg != null) {
-        setUpBearing(Math.round((360 - data.north_deg) % 360));
-        setUpWhy('Turned using the north arrow on your plan.');
-      } else {
-        const g = guessUpBearing(data, initial.facingBearing);
-        if (g) {
-          setUpBearing(Math.round(g.upBearing));
-          setUpWhy(`Your plan has no north arrow, so we turned it so the ${SIDE_WORD[g.side]} side (balcony / biggest windows) faces ${dirName(initial.facingBearing)}, as set in your report. Turn it if that's wrong.`);
-        } else {
-          setUpBearing(0);
-          setUpWhy('Your plan has no north arrow. Turn the plan until it matches how your flat sits.');
-        }
-      }
-      if (data.plan_width_m) { setPlanWidth(Math.round(data.plan_width_m * 10) / 10); setWidthFromPlan(true); }
-      else { setPlanWidth(12); setWidthFromPlan(false); }
-      setGeo(data);
-      setActiveRoom(null);
-      setStatus('done');
+      applyGeometry(data, aspect);
     } catch (e) {
       setErr(e.message || 'Could not read this plan.');
       setStatus('error');
     }
+  };
+
+  const pickLayout = (id) => {
+    const g = layoutGeometry(id);
+    if (g) applyGeometry(g, g.aspect);
   };
 
   // ── Neighbouring buildings ──
@@ -237,10 +254,24 @@ export default function FlatSun() {
   const year = new Date().getFullYear();
   const windowH = floor * FLOOR_TO_FLOOR_M + 1.5;
   const steps = useMemo(() => (loc ? daySunSteps(loc.lat, loc.lon, year, month, 15, 10) : []), [loc, year, month]);
-  const [stepsFor, setStepsFor] = useState(null);
-  if (stepsFor !== steps) {
-    setStepsFor(steps);
-    if (steps.length) setStepIdx(Math.min(steps.length - 1, Math.round(steps.length * 0.3)));
+  // Open on the moment the most floor area is in sun, so the first thing
+  // you see is light in the rooms, not a flat in shade at 7 am.
+  const bestIdx = useMemo(() => {
+    if (!plan || !steps.length) return Math.round(steps.length * 0.3);
+    let best = 0, bestLit = -1;
+    for (let i = 0; i < steps.length; i += 2) {
+      const sn = sunInPlan(steps[i].az, steps[i].el, upBearing);
+      const blockedNow = blockedRoomsAt(plan, sn, buildings, windowH, upBearing);
+      let lit = 0;
+      for (const cells of Object.values(sunPatches(plan, sn, { n: 6, blockedRooms: blockedNow }))) for (const c of cells) lit += c;
+      if (lit > bestLit) { bestLit = lit; best = i; }
+    }
+    return best;
+  }, [plan, steps, upBearing, buildings, windowH]);
+  const [autoFor, setAutoFor] = useState(null);
+  if (autoFor?.steps !== steps || autoFor?.plan !== plan) {
+    setAutoFor({ steps, plan });
+    if (steps.length) setStepIdx(Math.min(steps.length - 1, bestIdx));
   }
   const step = steps[Math.min(stepIdx, Math.max(0, steps.length - 1))];
   const sun = useMemo(() => (step ? { ...sunInPlan(step.az, step.el, upBearing), upBearing } : null), [step, upBearing]);
@@ -265,7 +296,8 @@ export default function FlatSun() {
 
   const sorted = hours ? [...hours].sort((a, b) => (b.months[month]?.hours || 0) - (a.months[month]?.hours || 0)) : [];
   const best = sorted[0];
-  const darkest = sorted.filter((r) => !r.outdoor).slice(-1)[0];
+  // "Gets the least" only for rooms people live in, not baths or passages.
+  const darkest = sorted.filter((r) => !r.outdoor && !/bath|toilet|wc|passage|corridor|foyer|utility|store/i.test(r.name)).slice(-1)[0];
   const facingText = initial.facing ? `faces ${initial.facing}` : null;
 
   return (
@@ -300,12 +332,29 @@ export default function FlatSun() {
               </>}
           </div>
           {status === 'error' && <p style={{ color: 'var(--danger)', fontSize: 13.5, marginTop: 12 }}>{err}</p>}
+          <div className="fs-card" style={{ padding: '16px 18px', marginTop: 16, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div style={{ flex: '1 1 260px' }}>
+              <strong style={{ fontSize: 14.5 }}>No floor plan?</strong>
+              <p className="fs-note" style={{ marginTop: 2 }}>Start from a typical flat of your type. It shows how sun moves through a flat like yours at this address, floor and facing.</p>
+            </div>
+            {LAYOUT_CHOICES.map((l) => (
+              <button key={l.id} type="button" className="fs-btn ghost" onClick={() => pickLayout(l.id)}>{l.label}</button>
+            ))}
+          </div>
         </>
       )}
 
       {status === 'done' && plan && (
         <div className="fs-grid">
           <div>
+            {geo.typical && (
+              <div className="fs-card" style={{ padding: '10px 14px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: '#FFF7E8' }}>
+                <span style={{ fontSize: 13.5 }}><strong>Typical {geo.typical} layout</strong>, not your actual flat. Switch type:</span>
+                {LAYOUT_CHOICES.map((l) => (
+                  <button key={l.id} type="button" className={`fs-pill${geo.typical === l.label ? ' on' : ''}`} onClick={() => pickLayout(l.id)}>{l.label}</button>
+                ))}
+              </div>
+            )}
             <div className="fs-scene">
               <FlatScene plan={plan} upBearing={upBearing} floor={floor} buildings={buildings} sun={sun} daySteps={steps}
                 activeRoom={activeRoom} onPickRoom={setActiveRoom} view={view} walls={walls} />
@@ -362,10 +411,10 @@ export default function FlatSun() {
                 <input className="fs-in" type="number" min={3} max={80} step={0.5} value={planWidth} onChange={(e) => { setPlanWidth(e.target.value); setWidthFromPlan(false); }} />
               </div>
               <div style={{ alignSelf: 'end' }}>
-                <button type="button" className="fs-btn ghost" style={{ width: '100%' }} onClick={() => { setStatus('idle'); setGeo(null); }}>Upload another plan</button>
+                <button type="button" className="fs-btn ghost" style={{ width: '100%' }} onClick={() => { setStatus('idle'); setGeo(null); }}>{geo.typical ? 'Use my floor plan' : 'Upload another plan'}</button>
               </div>
               <p className="fs-note" style={{ gridColumn: '1 / -1' }}>
-                {upWhy} {widthFromPlan ? 'Size read from the dimensions on your plan.' : 'Your plan shows no dimensions, so we assumed it is 12 m wide. Change it if you know the size: it decides how deep sun reaches.'}
+                {upWhy} {geo.typical ? `A typical ${geo.typical} is about ${planWidth} m wide; change it if yours is bigger or smaller.` : widthFromPlan ? 'Size read from the dimensions on your plan.' : 'Your plan shows no dimensions, so we assumed it is 12 m wide. Change it if you know the size: it decides how deep sun reaches.'}
               </p>
             </div>
           </div>
@@ -416,13 +465,13 @@ export default function FlatSun() {
             </div>
 
             <div className="fs-card" style={{ padding: 16 }}>
-              <span className="fs-lbl">What we read from your plan</span>
+              <span className="fs-lbl">{geo.typical ? `The ${geo.typical} layout` : 'What we read from your plan'}</span>
               <PlanCheck geo={geo} imageDataUrl={geo.imageDataUrl} activeRoom={activeRoom} onPick={(i) => setActiveRoom(i === activeRoom ? null : i)} />
               <p className="fs-note" style={{ marginTop: 8 }}>
                 <span style={{ color: OPENING_COLOR.window, fontWeight: 700 }}>■</span> window{'  '}
                 <span style={{ color: OPENING_COLOR.balcony_door, fontWeight: 700 }}>■</span> balcony door{'  '}
                 <span style={{ color: OPENING_COLOR.opening, fontWeight: 700 }}>■</span> open side.{' '}
-                {geo.note} If a window is missing or in the wrong place, the sun hours for that room will be off.
+                {geo.note} {geo.typical ? 'Your own plan will give your real numbers.' : 'If a window is missing or in the wrong place, the sun hours for that room will be off.'}
               </p>
             </div>
 
