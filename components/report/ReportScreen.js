@@ -2678,18 +2678,6 @@ export default function ReportScreen({ view = 'verdict' }) {
                   <span>Get the <span className="bsr-cta-long">year-round </span>sunlight report →</span>
                     </button>
               </p>
-
-              {/* Next step after seeing the building's shadows: the flat
-                  itself, room by room, from its floor plan. New tab, so the
-                  report stays where it was. */}
-              <a className="bsr-flat3d" href={flatSunHref} target="_blank" rel="noopener">
-                <span className="bsr-flat3d-ico" aria-hidden="true"><Sun size={20} strokeWidth={2.2} /></span>
-                <span className="bsr-flat3d-text">
-                  <strong>See the sun inside your flat</strong>
-                  <span>Upload the floor plan. We build your flat in 3D on this building and show where sun falls in each room, month by month.</span>
-                </span>
-                <span className="bsr-flat3d-go" aria-hidden="true">Open ↗</span>
-              </a>
             </section>
           </div>
 
