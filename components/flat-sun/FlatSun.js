@@ -56,6 +56,8 @@ const CSS = `
 .fs-clock { position: absolute; top: 12px; right: 12px; background: rgba(255,253,248,.95); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; text-align: right; }
 .fs-clock b { font-family: 'Geist Mono', monospace; font-size: 18px; display: block; }
 .fs-clock span { font-size: 11.5px; color: var(--text-mute); }
+.fs-verdict { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; padding: 12px 18px; border-radius: 10px; background: var(--brand, #3D4116); color: #FFFDF8; font-weight: 700; font-size: 14px; text-decoration: none; box-shadow: 0 6px 18px rgba(28,24,18,.16); }
+.fs-verdict:hover { filter: brightness(1.08); }
 .fs-loading { height: 560px; display: flex; align-items: center; justify-content: center; color: var(--text-dim); font-size: 14px; }
 .fs-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .fs-table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); font-weight: 700; padding: 6px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -157,6 +159,7 @@ export default function FlatSun() {
       facing: params.get('facing') || null,
       facingBearing: FACING_BEARING[facing] ?? null,
       building: params.get('building') || '',
+      pinCode: params.get('pin_code') || '',
     };
   }, [params]);
 
@@ -299,12 +302,31 @@ export default function FlatSun() {
   // "Gets the least" only for rooms people live in, not baths or passages.
   const darkest = sorted.filter((r) => !r.outdoor && !/bath|toilet|wc|passage|corridor|foyer|utility|store/i.test(r.name)).slice(-1)[0];
   const facingText = initial.facing ? `faces ${initial.facing}` : null;
+  // Back into the main flow: the verdict for this same flat (same place,
+  // floor and facing, pin marked as placed when a building was tapped).
+  const verdictHref = (() => {
+    if (!loc) return null;
+    const q = new URLSearchParams({ lat: String(loc.lat), lon: String(loc.lon) });
+    if (initial.pinCode) q.set('pin_code', initial.pinCode);
+    if (loc.label) q.set('address', loc.label);
+    q.set('floor', String(floor));
+    if (initial.facing) q.set('facing', initial.facing);
+    if (initial.building) q.set('pin', '1');
+    return `/report?${q.toString()}`;
+  })();
 
   return (
     <div className="fs">
       <style>{CSS}</style>
-      <p className="kick">Your flat in 3D</p>
-      <h1>See the sun inside your flat</h1>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+        <div>
+          <p className="kick">Your flat in 3D</p>
+          <h1>See the sun inside your flat</h1>
+        </div>
+        {verdictHref && (
+          <a className="fs-verdict" href={verdictHref}>See the full verdict for this flat <span aria-hidden="true">→</span></a>
+        )}
+      </div>
       <p className="sub">
         {loc ? <>{loc.label.split(',').slice(0, 3).join(',')}{` · floor ${floor}`}{facingText ? ` · ${facingText}` : ''}. </> : null}
         Upload the floor plan and we build the flat at its real height, with the buildings around it, and show where direct sun falls in every room through the year.
@@ -474,6 +496,16 @@ export default function FlatSun() {
                 {geo.note} {geo.typical ? 'Your own plan will give your real numbers.' : 'If a window is missing or in the wrong place, the sun hours for that room will be off.'}
               </p>
             </div>
+
+            {verdictHref && (
+              <a className="fs-card" href={verdictHref} style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: 'var(--text)', background: '#F4F2E8' }}>
+                <span style={{ flex: 1 }}>
+                  <strong style={{ fontSize: 14.5, display: 'block' }}>Continue to the verdict</strong>
+                  <span className="fs-note">Area + this flat, scored together for this exact spot, floor {floor}{initial.facing ? `, facing ${initial.facing}` : ''}.</span>
+                </span>
+                <span style={{ fontWeight: 700, color: 'var(--brand, #3D4116)', fontSize: 18 }} aria-hidden="true">→</span>
+              </a>
+            )}
 
             <div className="fs-card" style={{ padding: 16 }}>
               <span className="fs-lbl">How this is worked out</span>

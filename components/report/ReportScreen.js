@@ -1730,6 +1730,7 @@ export default function ReportScreen({ view = 'verdict' }) {
     if (floorSet) q.set('floor', String(floor));
     if (facingSet) q.set('facing', facing);
     if (address) q.set('label', address);
+    if (pinCode) q.set('pin_code', pinCode);
     if (picked && picked.lat === lat && picked.lon === lon && picked.id) q.set('building', String(picked.id));
     return `/flat-sun?${q.toString()}`;
   })();
@@ -1984,6 +1985,19 @@ export default function ReportScreen({ view = 'verdict' }) {
                       ? (nudgeStep === 2 ? 'Set your floor and facing above to continue.' : 'Now set your floor and facing above.')
                       : 'All set - every score is for this exact spot and flat.'}
                 </p>
+                {/* Have a floor plan? The flat itself in 3D -- opens in a
+                    new tab with this pin, floor and facing, so the person
+                    only uploads the plan (or picks a typical 1/2/3 BHK).
+                    Sits ABOVE See the analysis and kept to one line: below
+                    it, the card ran past the bottom of the map and this was
+                    cut off. Shown once a building is picked. */}
+                {pinTouched && (
+                  <a className="bsr-mapcta-plan" href={flatSunHref} target="_blank" rel="noopener">
+                    <span className="bsr-mapcta-plan-ico" aria-hidden="true"><Sun size={15} strokeWidth={2.4} /></span>
+                    <span className="bsr-mapcta-plan-text"><strong>Have a floor plan?</strong><span>See sun in every room, in 3D</span></span>
+                    <span aria-hidden="true" className="bsr-mapcta-plan-go">↗</span>
+                  </a>
+                )}
                 <button
                   type="button"
                   className="bsr-mapcta-go"
@@ -1994,16 +2008,6 @@ export default function ReportScreen({ view = 'verdict' }) {
                   <span className="bsr-mapcta-short">See analysis</span>
                   <span aria-hidden="true"> →</span>
                 </button>
-                {/* Have a floor plan? The flat itself in 3D -- opens in a
-                    new tab with this pin, floor and facing, so the person
-                    only uploads the plan. Shown once a building is picked. */}
-                {pinTouched && (
-                  <a className="bsr-mapcta-plan" href={flatSunHref} target="_blank" rel="noopener">
-                    <span className="bsr-mapcta-plan-ico" aria-hidden="true"><Sun size={16} strokeWidth={2.4} /></span>
-                    <span><strong>Have a floor plan?</strong> See your flat in 3D, with sun in every room</span>
-                    <span aria-hidden="true" className="bsr-mapcta-plan-go">↗</span>
-                  </a>
-                )}
               </div>
             </div>
           )}
